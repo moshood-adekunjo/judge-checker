@@ -7,13 +7,14 @@
 
 Every eval tool asks an LLM for a score. judge-checker tells you whether to believe it.
 
-> **Status: v0.7 is released.** Install it with `pip install judge-checker`, or
+> **Status: v0.8 is released.** Install it with `pip install judge-checker`, or
 > `pip install "judge-checker[llm]"` to run LLM judges. Validate a judge you have already run
 > against human labels on pass/fail, ordinal (for example 1 to 5), nominal and pairwise (A/B/tie)
 > scales, from one annotator or several (`judge-checker validate`), or describe an LLM judge in
 > a YAML file and get agreement, consistency across runs and a pass rate corrected for the
 > judge's error rate from one command (`judge-checker estimate`). `judge-checker probe` checks
-> the judge for position, length and self-preference bias. Each run writes a judge card (JSON
+> the judge for position, length and self-preference bias, and `judge-checker compare` tells you
+> whether one judge agrees with people better than another. Each run writes a judge card (JSON
 > and Markdown), and `judge-checker report` turns a saved card into a printable HTML page
 > (`pip install "judge-checker[html]"`). Adapters read the judges you already run in Promptfoo,
 > Inspect, DeepEval and MLflow (`judge_checker.adapters`). For agents, `judge-checker reliability`
@@ -230,7 +231,7 @@ One step checks the judge on every pull request:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: moshood-adekunjo/judge-checker@v0.7.1
+- uses: moshood-adekunjo/judge-checker@v0.8.0
   with:
     labels: labels.jsonl
     verdicts: verdicts.jsonl
@@ -258,7 +259,7 @@ Later steps can read the outputs `kappa`, `card-dir` and `exit-code`. A live jud
 the step's `env`, from a repository secret:
 
 ```yaml
-- uses: moshood-adekunjo/judge-checker@v0.7.1
+- uses: moshood-adekunjo/judge-checker@v0.8.0
   if: ${{ !github.event.pull_request.head.repo.fork }}  # forks get no secrets
   with:
     labels: labels.jsonl
@@ -800,7 +801,7 @@ annotators. `tests/test_performance.py` guards this.
 
 ## Planned
 
-v0.7 reads human labels from [Promptfoo test metadata](docs/integrations/promptfoo.md). Next is a
+v0.8 [compares two judges](#comparing-two-judges) on the same labelled items. Next is a
 stable API with a docs site (v1.0). The
 [roadmap issue](https://github.com/moshood-adekunjo/judge-checker/issues/40) tracks every item and its
 milestone. Ideas and requests are welcome as new issues.
@@ -831,8 +832,10 @@ Thank you to everyone who has contributed:
 [@Lazarus-coder](https://github.com/Lazarus-coder),
 [@Nafay-0](https://github.com/Nafay-0),
 [@NANA-YMS](https://github.com/NANA-YMS),
+[@ryoaonetsuki](https://github.com/ryoaonetsuki),
 [@tahaakkbar](https://github.com/tahaakkbar),
-[@tundelayi](https://github.com/tundelayi) and
+[@tundelayi](https://github.com/tundelayi),
+[@yisuanwang](https://github.com/yisuanwang) and
 [@ysfce](https://github.com/ysfce).
 
 ## Licence

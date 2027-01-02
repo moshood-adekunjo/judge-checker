@@ -15,9 +15,12 @@ authors:
     family-names: Celekli
   - given-names: 朗宁
     family-names: 张
-version: "0.7.1"
+  - given-names: Junhao
+    family-names: Chen
+    affiliation: "SIGS, Tsinghua University"
+version: "0.8.0"
 doi: 10.5281/zenodo.25670838
-date-released: "2027-01-01"
+date-released: "2027-01-02"
 license: Apache-2.0
 repository-code: "https://github.com/moshood-adekunjo/judge-checker"
 repository-artifact: "https://pypi.org/project/judge-checker/"
