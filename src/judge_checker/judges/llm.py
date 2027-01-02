@@ -248,8 +248,8 @@ class LLMJudge:
             )
         if labels:
             _check_nominal_labels(labels)
-        _check_range(temperature, "temperature", "must be 0 or more", lambda v: v >= 0)
-        _check_range(timeout, "timeout", "must be more than 0 seconds", lambda v: v > 0)
+        _check_range(temperature, "temperature", "must be 0 or more and finite", lambda v: v >= 0)
+        _check_range(timeout, "timeout", "must be more than 0 seconds and finite", lambda v: v > 0)
         _check_range(max_tokens, "max_tokens", "must be 1 or more", lambda v: v >= 1)
         if api_key_env is not None and not os.environ.get(api_key_env):
             raise InputError(

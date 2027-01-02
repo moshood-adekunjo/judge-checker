@@ -316,8 +316,8 @@ def test_nominal_labels_with_leading_or_trailing_hyphens_are_accepted() -> None:
         ({"seed": -1}, "seed must be a whole number of 0 or more"),
         ({"max_tokens": 64.5}, "max_tokens must be a whole number"),
         ({"num_retries": -1}, "num_retries must be a whole number of 0 or more"),
-        ({"temperature": float("inf")}, "temperature must be 0 or more"),
-        ({"timeout": float("inf")}, "timeout must be more than 0 seconds"),
+        ({"temperature": float("inf")}, "temperature must be 0 or more and finite"),
+        ({"timeout": float("inf")}, "timeout must be more than 0 seconds and finite"),
     ],
 )
 def test_settings_the_yaml_loader_refuses_are_refused_here(
