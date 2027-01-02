@@ -110,6 +110,14 @@ def test_newcombe_paired_matches_hand_formula_and_symmetries() -> None:
     assert comp_high == pytest.approx(-low, abs=1e-15)
 
 
+def test_newcombe_paired_matches_published_value() -> None:
+    # Data from Fagerland, Lydersen and Laake (2014), Statistics in Medicine 33(16); limits from
+    # the R package ratesci (Newcombe's Method 10 with Wilson limits).
+    low, high = newcombe_paired_interval(1, 7, 1, 12)
+    assert low == pytest.approx(-0.507, abs=5e-4)
+    assert high == pytest.approx(-0.026, abs=5e-4)
+
+
 def test_newcombe_paired_correlation_direction_and_boundaries() -> None:
     # Zero discordance does NOT collapse to [0, 0] thanks to Newcombe's n/2 correction.
     low, high = newcombe_paired_interval(50, 0, 0, 50)
@@ -477,6 +485,42 @@ def test_compare_judges_two_files_and_single_multi_judge_file(tmp_path: Path) ->
         compare_judges(labels, three, judge_a="j1")
     with pytest.raises(InputError, match="different judges"):
         compare_judges(labels, three, judge_a="j1", judge_b="j1")
+
+
+@pytest.mark.parametrize(
+    ("file_a", "file_b", "expected"),
+    [
+        ("old.jsonl", "new.jsonl", ("llm-rubric (old)", "llm-rubric (new)")),
+        ("a/verdicts.jsonl", "b/verdicts.jsonl", ("llm-rubric (A)", "llm-rubric (B)")),
+    ],
+)
+@pytest.mark.parametrize("chosen", [None, "llm-rubric"])
+def test_compare_judges_same_judge_id_in_both_files_gets_distinct_names(
+    tmp_path: Path, file_a: str, file_b: str, expected: tuple[str, str], chosen: str | None
+) -> None:
+    labels = _write_jsonl(
+        tmp_path / "labels.jsonl",
+        [{"id": f"i{i}", "human_label": "pass" if i < 5 else "fail"} for i in range(10)],
+    )
+    paths = []
+    for name, cut in ((file_a, 3), (file_b, 5)):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        rows: list[dict[str, object]] = [
+            {
+                "id": f"i{i}",
+                "judge_label": "pass" if i < cut else "fail",
+                "judge_id": "llm-rubric",
+            }
+            for i in range(10)
+        ]
+        paths.append(_write_jsonl(tmp_path / name, rows))
+
+    card = compare_judges(labels, *paths, judge_a=chosen, judge_b=chosen, bootstrap=0)
+
+    assert (card.judge_a_id, card.judge_b_id) == expected
+    assert card.comparison.percent_agreement.difference.value == pytest.approx(0.2)
+    markdown = card.to_markdown()
+    assert expected[0] in markdown and expected[1] in markdown
 
 
 def test_compare_judges_nominal_disjoint_judge_only_categories_do_not_collide(

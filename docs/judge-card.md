@@ -178,7 +178,7 @@ JSON. All differences are Judge B minus Judge A (`B - A`).
 | `schema_version` | Comparison card schema, currently `"1"`. |
 | `judge_checker_version` | Package version that wrote the card. |
 | `label_kind` | `binary`, `ordinal`, `nominal` or `pairwise`. |
-| `judge_a_id`, `judge_b_id` | Baseline (A) and candidate (B) judge ids. |
+| `judge_a_id`, `judge_b_id` | Baseline (A) and candidate (B) judge ids. If both files use the same id, each has its file name added, such as `llm-rubric (old)`, or `(A)` and `(B)` when the file names match too. |
 | `labels_file`, `verdicts_a_file`, `verdicts_b_file` | File base names only (`verdicts_a_file` and `verdicts_b_file` match when both judges come from one multi-judge file). |
 | `annotator`, `n_items_labelled` | Annotator or consensus description, and total items in the labels file. |
 | `ci_level`, `bootstrap_resamples`, `seed` | Confidence level and paired item-level bootstrap settings. |

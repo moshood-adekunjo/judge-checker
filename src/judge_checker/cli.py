@@ -648,7 +648,7 @@ def compare_command(
         float | None,
         typer.Option(
             "--fail-under-delta-kappa",
-            help="Exit 1 if delta kappa (Judge B minus Judge A) is below this.",
+            help="Exit 1 if delta kappa (Judge B minus Judge A) is below this, such as -0.05.",
         ),
     ] = None,
 ) -> None:

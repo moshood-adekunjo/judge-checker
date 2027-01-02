@@ -1163,6 +1163,11 @@ def _resolve_comparison_verdicts(
             id_a, id_b = path_a.stem, path_b.stem
         else:
             id_a, id_b = "judge_a", "judge_b"
+    elif id_a == id_b:  # two versions of one judge: tell them apart by file
+        mark_a, mark_b = path_a.stem, path_b.stem
+        if mark_a == mark_b:
+            mark_a, mark_b = "A", "B"
+        id_a, id_b = f"{id_a} ({mark_a})", f"{id_b} ({mark_b})"
     return id_a, id_b, list_a, list_b, file_a, file_b
 
 
@@ -1199,6 +1204,8 @@ def compare_judges(
         ``verdicts_a`` holds both judges in its ``judge_id`` column.
     judge_a, judge_b
         Judge ids to select (or display names when a verdicts file has no ``judge_id`` column).
+        If two files use the same id, the card adds the file name to each, such as
+        ``llm-rubric (old)`` and ``llm-rubric (new)``.
     scale
         ``"binary"`` (default), ``"ordinal"``, ``"nominal"`` or ``"pairwise"``.
     levels
@@ -1213,7 +1220,8 @@ def compare_judges(
         If given, add a gate that passes when ``delta_kappa >= fail_under_delta_kappa``
         (quadratic weighted kappa difference for ordinal scales, Cohen's kappa difference
         otherwise). Useful as a regression gate when comparing candidate Judge B against
-        baseline Judge A.
+        baseline Judge A. The gate reads the estimate, not its interval, so at ``0.0`` two
+        equally good judges fail about half the time; allow a small drop, such as ``-0.05``.
 
     Raises
     ------
