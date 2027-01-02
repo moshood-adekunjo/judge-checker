@@ -19,6 +19,11 @@ All notable changes to this project are documented here. The format follows
   naming the file, line and key. Before, the last value silently won, so the label read was
   the second one. CSV headers and YAML judge files already refused duplicates this way.
   Contributed by @ryoaonetsuki.
+- Building an `LLMJudge` in Python now makes the same setting checks as the YAML loader.
+  Before, `labels="cat"` silently became the three labels `'c'`, `'a'` and `'t'`, and
+  `levels=(5, 1)`, `seed="x"`, `max_tokens=64.5`, `num_retries=-1` and `temperature=inf` were
+  accepted and only failed, or misbehaved, on the first call. Each is now refused at
+  construction with an error naming the setting. Contributed by @ryoaonetsuki.
 
 ### Changed
 
