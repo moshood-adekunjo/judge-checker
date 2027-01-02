@@ -283,6 +283,15 @@ error, never a guess.
   same sentence: "No issues found. PASS" is a pass. A sentence ends at one ".", "!" or "?" before a
   capitalised word, so a longer abbreviation there ("not Dr. Lee's PASS") is taken for one too. "No.
   PASS" is still rejected, because "No" may itself be the answer.
+- "Not", "never", "cannot", "hardly" and "n't" also count further back, as long as they are in the
+  same clause as the verdict ("I don't think this is a pass"). A comma, colon, semicolon, bracket,
+  spaced dash, arrow or sentence end closes a clause, and so does a word such as "and", "but", "so" or
+  "because": "The answer is not perfect, but it is a pass" is a pass. "No" and "without" negate only
+  the word after them, so "There is no doubt that this is a pass" is a pass too. A negator right
+  after the verdict counts as well ("A is not better", "correct is not the right label").
+- A score is rejected by the same clause rule ("This is not a 4", "I can't give this a 5"), or when
+  "no" comes right before it ("This is no 5"). The three-word rule does not apply to it, so "Not
+  perfect, 4" is a 4.
 - With `parse:` the first capture group of a case-insensitive regex search of the whole reply
   is read by the same rules.
 - A reply cut off at `max_tokens` (`finish_reason` is `length`) is rejected, even if it already

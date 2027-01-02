@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A judge's reply that negates its verdict from further back ("I don't think this is a pass") or
+  after it ("A is not better"), or that negates a score ("This is not a 4"), is now refused as
+  unclear. Before, it was recorded as that verdict. Verdicts already in the cache keep the label
+  they were read with: rerun with `--no-cache` if your judge explains itself on the verdict line.
+  Contributed by @yug2814.
 - `align_verdicts()` now raises `InputError` when `sample_index=0` verdicts come from different
   judges, even if each judge scored different items. Before, those mixed verdicts were returned
   as if they came from one judge. Contributed by @JuanMCanchala.
