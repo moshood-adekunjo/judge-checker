@@ -128,3 +128,29 @@ def test_align_rejects_off_scale_labels_naming_the_id(bad: object) -> None:
     v = Verdict(item_id="a", label=bad, judge_id="j")  # type: ignore[arg-type]
     with pytest.raises(InputError, match="'a'"):
         align_verdicts(labelset(["a"]), [v])
+
+
+def test_align_rejects_duplicate_sample_zero_same_judge() -> None:
+    with pytest.raises(InputError, match="duplicate verdict for id 'a' sample 0"):
+        align_verdicts(
+            labelset(["a", "b"]),
+            [verdict("a", 1, 0), verdict("a", 0, 0), verdict("b", 0, 0)],
+        )
+
+
+def test_align_rejects_duplicate_sample_zero_mixed_judges() -> None:
+    verdicts = [
+        Verdict(item_id="a", label=1, sample_index=0, judge_id="judge_a"),
+        Verdict(item_id="a", label=0, sample_index=0, judge_id="judge_b"),
+        Verdict(item_id="b", label=0, sample_index=0, judge_id="judge_a"),
+    ]
+    with pytest.raises(InputError, match="judges 'judge_a' and 'judge_b'"):
+        align_verdicts(labelset(["a", "b"]), verdicts)
+
+
+def test_align_allows_duplicate_nonzero_samples() -> None:
+    out = align_verdicts(
+        labelset(["a"]),
+        [verdict("a", 1, 0), verdict("a", 0, 1), verdict("a", 1, 1)],
+    )
+    np.testing.assert_array_equal(out, [1.0])
