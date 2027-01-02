@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `align_verdicts()` now raises `InputError` when given more than one `sample_index=0` verdict
+  for the same item id (including verdicts from different judges). Before, the last verdict
+  silently overwrote the earlier one. Contributed by @marcusvinicius-io.
+- `estimate()` and `probe()` now report when no item has a consensus label before
+  making any paid judge calls. Contributed by @HSQ0503.
 - Markdown estimates and interval bounds that round to zero now display `0.000` instead of
   `-0.000`. Contributed by @GudavalliAchyuth.
 
