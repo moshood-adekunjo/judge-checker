@@ -13,9 +13,16 @@ All notable changes to this project are documented here. The format follows
   unclear. Before, it was recorded as that verdict. Verdicts already in the cache keep the label
   they were read with: rerun with `--no-cache` if your judge explains itself on the verdict line.
   Contributed by @yug2814.
+- `align_verdicts()` now raises `InputError` when `sample_index=0` verdicts come from different
+  judges, even if each judge scored different items. Before, those mixed verdicts were returned
+  as if they came from one judge. Contributed by @JuanMCanchala.
 - `align_verdicts()` now raises `InputError` when given more than one `sample_index=0` verdict
   for the same item id (including verdicts from different judges). Before, the last verdict
   silently overwrote the earlier one. Contributed by @marcusvinicius-io.
+- `estimate()` and `probe()` now report when no item has a consensus label before
+  making any paid judge calls. Contributed by @HSQ0503.
+- Markdown estimates and interval bounds that round to zero now display `0.000` instead of
+  `-0.000`. Contributed by @GudavalliAchyuth.
 
 ## [0.8.0] - 2027-01-02
 
