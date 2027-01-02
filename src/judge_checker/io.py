@@ -702,7 +702,8 @@ def align_verdicts(labels: LabelSet, verdicts: list[Verdict]) -> NDArray[np.floa
     ------
     InputError
         If a labelled id has no verdict, a verdict id is not among the labelled ids, two
-        sample-0 verdicts share the same id, or a verdict label is not valid for the label kind.
+        sample-0 verdicts share the same id, sample-0 verdicts come from different judges,
+        or a verdict label is not valid for the label kind.
 
     Examples
     --------
@@ -713,6 +714,7 @@ def align_verdicts(labels: LabelSet, verdicts: list[Verdict]) -> NDArray[np.floa
     [1.0, 0.0]
     """
     by_id: dict[str, Verdict] = {}
+    first: Verdict | None = None
     for v in verdicts:
         if v.sample_index != 0:
             continue
@@ -727,6 +729,13 @@ def align_verdicts(labels: LabelSet, verdicts: list[Verdict]) -> NDArray[np.floa
             raise InputError(
                 f"duplicate verdict for id {v.item_id!r} sample 0; each labelled item must "
                 "have at most one sample-0 verdict"
+            )
+        if first is None:
+            first = v
+        elif first.judge_id != v.judge_id:
+            raise InputError(
+                f"verdicts from judges {first.judge_id!r} and {v.judge_id!r}; "
+                "filter verdicts to one judge before aligning"
             )
         by_id[v.item_id] = v
     known = set(labels.ids)
