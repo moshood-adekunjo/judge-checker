@@ -98,7 +98,9 @@ def _require_consensus(
     """Combine the annotators' labels and require at least one usable item."""
     consensus = combine_labels(label_set.matrix, rule=combine, min_labels=min_labels)
     if np.isnan(consensus.labels).all():
-        if consensus.n_below_min:
+        if consensus.n_unlabelled == label_set.n_items:
+            advice = "the file has no human labels; fill in the label columns"
+        elif consensus.n_below_min:
             advice = "lower the minimum number of labels (--min-labels)"
         elif combine == "unanimous":
             advice = "use the majority rule instead of unanimous (--combine majority)"

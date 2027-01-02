@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- When every human label is missing in a multi-annotator file, the no-consensus error now
+  asks users to fill in the label columns instead of saying the annotators disagree.
+  Contributed by @Dileepreddy93.
 - `align_verdicts()` now raises `InputError` when given more than one `sample_index=0` verdict
   for the same item id (including verdicts from different judges). Before, the last verdict
   silently overwrote the earlier one. Contributed by @marcusvinicius-io.
