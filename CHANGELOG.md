@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `align_verdicts()` now raises `InputError` when `sample_index=0` verdicts come from more than
+  one judge, even when those judges scored different items. Before, the mixed judges were
+  silently aligned as if they came from a single judge. Contributed by @Song-d-s.
 - `align_verdicts()` now raises `InputError` when given more than one `sample_index=0` verdict
   for the same item id (including verdicts from different judges). Before, the last verdict
   silently overwrote the earlier one. Contributed by @marcusvinicius-io.

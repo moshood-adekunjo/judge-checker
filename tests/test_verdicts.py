@@ -148,6 +148,15 @@ def test_align_rejects_duplicate_sample_zero_mixed_judges() -> None:
         align_verdicts(labelset(["a", "b"]), verdicts)
 
 
+def test_align_rejects_mixed_judges_on_different_items() -> None:
+    verdicts = [
+        Verdict(item_id="a", label=1, sample_index=0, judge_id="judge_a"),
+        Verdict(item_id="b", label=0, sample_index=0, judge_id="judge_b"),
+    ]
+    with pytest.raises(InputError, match="judges 'judge_a' and 'judge_b'"):
+        align_verdicts(labelset(["a", "b"]), verdicts)
+
+
 def test_align_allows_duplicate_nonzero_samples() -> None:
     out = align_verdicts(
         labelset(["a"]),
