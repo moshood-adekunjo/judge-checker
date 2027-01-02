@@ -44,6 +44,7 @@ All notable changes to this project are documented here. The format follows
 - The repository is now `moshood-adekunjo/judge-checker`, because the owner's GitHub username changed.
   If your workflow uses `Ade-Adeleke/judge-checker`, change it to `moshood-adekunjo/judge-checker`.
   The PyPI package name is unchanged.
+- `CITATION.cff` lists Junhao Chen (@yisuanwang) as an author, for the comparison of two judges.
 
 ## [0.7.1] - 2027-01-01
 
