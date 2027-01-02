@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `estimate()` and `probe()` now check their arguments (`bootstrap`, `seed`, `annotator`,
+  `combine`, `min_labels`, `fail_under_kappa`, `max_calls`, and `min_youden` with a test set)
+  before the judge is called. Before, a typo in one of them was found only after the judge had
+  scored every item, so a paid model was paid for a run that then stopped with an error.
+  `probe(fail_over_bias=nan)` or `inf` is also refused now, instead of making a gate whose
+  threshold could not be written to the card. Contributed by @ryoaonetsuki.
 - A JSONL row that gives the same key twice, such as
   `{"id": "a", "human_label": "pass", "human_label": "fail"}`, is now refused with an error
   naming the file, line and key. Before, the last value silently won, so the label read was
