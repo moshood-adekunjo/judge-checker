@@ -294,12 +294,16 @@ def _read_records(
     return records
 
 
+class _DuplicateKeyError(ValueError):
+    """A JSON object gives the same key twice."""
+
+
 def _object_without_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """Build a JSON object, refusing a key given twice instead of keeping the last value."""
     obj: dict[str, Any] = {}
     for key, value in pairs:
         if key in obj:
-            raise ValueError(key)
+            raise _DuplicateKeyError(key)
         obj[key] = value
     return obj
 
@@ -313,10 +317,12 @@ def _read_jsonl(text: str, name: str) -> list[tuple[int, dict[str, Any]]]:
             obj = json.loads(line, object_pairs_hook=_object_without_duplicates)
         except json.JSONDecodeError as exc:
             raise InputError(f"{name} line {number}: invalid JSON ({exc.msg})") from exc
-        except ValueError as exc:  # a repeated key, from _object_without_duplicates
+        except _DuplicateKeyError as exc:
             raise InputError(
                 f"{name} line {number}: duplicate key {exc.args[0]!r}; give each key once"
             ) from exc
+        except ValueError as exc:  # a whole number too long for Python to read
+            raise InputError(f"{name} line {number}: invalid JSON (a number is too long)") from exc
         if not isinstance(obj, dict):
             raise InputError(f"{name} line {number}: expected a JSON object per line")
         try:
