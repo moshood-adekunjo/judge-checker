@@ -154,3 +154,27 @@ def test_align_allows_duplicate_nonzero_samples() -> None:
         [verdict("a", 1, 0), verdict("a", 0, 1), verdict("a", 1, 1)],
     )
     np.testing.assert_array_equal(out, [1.0])
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_align_rejects_different_judges_on_different_items(reverse: bool) -> None:
+    verdicts = [
+        Verdict(item_id="a", label=1, judge_id="judge_a"),
+        Verdict(item_id="b", label=0, judge_id="judge_b"),
+    ]
+    if reverse:
+        verdicts.reverse()
+    with pytest.raises(InputError) as exc:
+        align_verdicts(labelset(["a", "b"]), verdicts)
+    msg = str(exc.value)
+    assert "'judge_a'" in msg and "'judge_b'" in msg
+    assert "filter verdicts to one judge before aligning" in msg
+
+
+def test_align_ignores_other_judges_in_extra_samples() -> None:
+    verdicts = [
+        Verdict(item_id="a", label=1, judge_id="judge_a"),
+        Verdict(item_id="a", label=0, judge_id="judge_b", sample_index=1),
+        Verdict(item_id="b", label=0, judge_id="judge_a"),
+    ]
+    np.testing.assert_array_equal(align_verdicts(labelset(["a", "b"]), verdicts), [1.0, 0.0])
