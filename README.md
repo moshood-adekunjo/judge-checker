@@ -230,7 +230,7 @@ One step checks the judge on every pull request:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: Ade-Adeleke/judge-checker@v0.7.0
+- uses: Ade-Adeleke/judge-checker@v0.7.1
   with:
     labels: labels.jsonl
     verdicts: verdicts.jsonl
@@ -255,7 +255,7 @@ Later steps can read the outputs `kappa`, `card-dir` and `exit-code`. A live jud
 the step's `env`, from a repository secret:
 
 ```yaml
-- uses: Ade-Adeleke/judge-checker@v0.7.0
+- uses: Ade-Adeleke/judge-checker@v0.7.1
   if: ${{ !github.event.pull_request.head.repo.fork }}  # forks get no secrets
   with:
     labels: labels.jsonl
@@ -507,18 +507,21 @@ reply is asked again once, so up to two calls per verdict).
   are ignored: pass/fail (or a line that is only yes/no, true/false or 1/0) for binary, the one
   whole number left after rubric text such as "1-5" or "/5" for ordinal (inside
   `levels: [1, 5]`; with a minus sign if the levels start below 0), one of `labels: [...]` for
-  nominal, a capital A or B, or tie/draw, for pairwise. A verdict line that names both verdicts,
+  nominal (the longer one when it contains another, as in "partially correct" and "correct";
+  a hyphen or extra space in the reply still matches, as in "partially-correct"),
+  a capital A or B, or tie/draw, for pairwise. A verdict line that names both verdicts,
   negates one ("this is not a pass") or gives a range as the score ("Overall: 3-4") is not
   guessed: the judge is asked once more, then the run stops with an error naming the item.
+  A reply cut off at `max_tokens` is treated the same way, even if it already names a verdict.
   `parse: 'VERDICT:\s*(\w+)'` reads the verdict from a capture group instead. Other keys:
   `kind`, `max_tokens` (64), `timeout` (60), `num_retries` (2). The run's `--scale` follows the
   judge's `kind` and its ordinal scale comes from the judge's `levels`, so `--levels` is
   refused with `--judge`.
 - **Checked before any call.** Unknown or repeated keys, `levels` or `labels` on a kind that
-  does not use them, labels that differ only in case, a pairwise prompt without both
-  `{{output}}` and `{{output_b}}`, a `temperature` below 0, a `timeout` of 0 or less and a
-  `max_tokens` below 1 are each refused with an error naming the key (and the line, for a
-  repeated key).
+  does not use them, labels that differ only in case, spaces or hyphens, a pairwise prompt
+  without both `{{output}}` and `{{output_b}}`, a `temperature` below 0, a `timeout` of 0 or
+  less and a `max_tokens` below 1 are each refused with an error naming the key (and the
+  line, for a repeated key).
 - **Cost control.** `--max-calls N` stops the run before call N+1 (a retry included); only
   calls not served from the cache count. Finished verdicts stay in the cache, so the same command with a higher cap
   continues where it stopped. `--no-cache` and `--cache-dir DIR` control the cache.
@@ -811,12 +814,15 @@ Thank you to everyone who has contributed:
 [@c990china](https://github.com/c990china),
 [@davidcelekli](https://github.com/davidcelekli),
 [@Djekia](https://github.com/Djekia),
+[@fanxing1936](https://github.com/fanxing1936),
 [@gvdnikhil](https://github.com/gvdnikhil),
 [@k48561276-a11y](https://github.com/k48561276-a11y),
 [@labudoge](https://github.com/labudoge),
 [@Lazarus-coder](https://github.com/Lazarus-coder),
+[@Nafay-0](https://github.com/Nafay-0),
 [@NANA-YMS](https://github.com/NANA-YMS),
-[@tahaakkbar](https://github.com/tahaakkbar) and
+[@tahaakkbar](https://github.com/tahaakkbar),
+[@tundelayi](https://github.com/tundelayi) and
 [@ysfce](https://github.com/ysfce).
 
 ## Licence

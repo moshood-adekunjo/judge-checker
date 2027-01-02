@@ -177,6 +177,49 @@ def test_works_with_run_judge_and_cache(tmp_path: Path) -> None:
     assert len(fake.calls) == 8 and again.n_cached == 8
 
 
+def _finished(content: str | None, reason: str | None) -> dict[str, Any]:
+    return {"choices": [{"finish_reason": reason, "message": {"content": content}}]}
+
+
+def _finished_obj(content: str | None, reason: str | None) -> _Obj:
+    return _Obj(choices=[_Obj(finish_reason=reason, message=_Obj(content=content))])
+
+
+CUT_OFF = "Let me check. A weak answer would fail"
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        _finished(CUT_OFF, "length"),
+        _finished("Verdict: pass. Because", "length"),
+        _finished(None, "length"),
+        _finished_obj(CUT_OFF, "length"),
+        _finished_obj(None, "length"),
+    ],
+)
+def test_cut_off_reply_is_retried_once_then_fails(response: Any) -> None:
+    fake = FakeCompletion(response)
+    with pytest.raises(JudgeError, match=r"'a'.*cut off at max_tokens=64; raise.*asked again"):
+        make(fake)(ITEM)
+    assert len(fake.calls) == 2
+
+
+@pytest.mark.parametrize("finished", [_finished, _finished_obj])
+def test_cut_off_reply_then_a_full_one_is_read(finished: Any) -> None:
+    judge = make(FakeCompletion(finished(CUT_OFF, "length"), finished("pass", "stop")))
+    assert judge(ITEM).label == 1
+    assert judge.calls_made == 2
+
+
+@pytest.mark.parametrize("finished", [_finished, _finished_obj])
+@pytest.mark.parametrize("reason", ["stop", None])
+def test_other_finish_reasons_are_read_as_before(finished: Any, reason: str | None) -> None:
+    fake = FakeCompletion(finished("fail", reason))
+    assert make(fake)(ITEM).label == 0
+    assert len(fake.calls) == 1
+
+
 def test_calls_made_counts_every_provider_call() -> None:
     judge = make(FakeCompletion("hmm", "pass"))
     judge(ITEM)
@@ -234,6 +277,12 @@ def test_malformed_response_message_never_shows_values() -> None:
         ({"labels": ["a", "b"]}, "labels only applies to nominal"),
         ({"kind": "nominal", "labels": ["Cat", "cat"]}, "differ only in case"),
         ({"kind": "nominal", "labels": ["cat", "cat"]}, "differ only in case"),
+        ({"kind": "nominal", "labels": ["non-toxic", "non toxic"]}, "spaces or hyphens"),
+        (
+            {"kind": "nominal", "labels": ["partially correct", "partially  correct"]},
+            "spaces or hyphens",
+        ),
+        ({"kind": "nominal", "labels": ["off-topic", "off\u2011topic"]}, "spaces or hyphens"),
         ({"kind": "pairwise"}, r"\{\{output_b\}\}"),
         ({"kind": "pairwise", "prompt": "B: {{output_b}}"}, r"\{\{output\}\}"),
     ],
@@ -242,3 +291,14 @@ def test_invalid_settings_are_refused(options: dict[str, Any], match: str) -> No
     # Issue #17: values that used to be accepted or silently changed.
     with pytest.raises(InputError, match=match):
         make(**options)
+
+
+def test_nominal_labels_with_leading_or_trailing_hyphens_are_accepted() -> None:
+    judge = make(
+        prompt="Grade {{output}}",
+        kind="nominal",
+        labels=["A", "A-", "B+", "B"],
+    )
+    assert judge.labels == ["A", "A-", "B+", "B"]
+    signed = make(prompt="Score {{output}}", kind="nominal", labels=["-1", "0", "1"])
+    assert signed.labels == ["-1", "0", "1"]
