@@ -59,7 +59,7 @@ from judge_checker.stats.compare import (
 )
 from judge_checker.stats.consistency import Consistency, consistency
 from judge_checker.stats.correction import CorrectedPassRate, corrected_pass_rate
-from judge_checker.stats.humans import combine_labels, human_agreement
+from judge_checker.stats.humans import Consensus, combine_labels, human_agreement
 
 _GATE_TOLERANCE = 1e-9
 
@@ -90,6 +90,26 @@ def _pick_judge(
     if judges == ["judge"]:  # no judge_id column: the argument just names the judge
         return judge_id, all_verdicts
     raise InputError(f"judge {judge_id!r} not found in {file_name}; available: {', '.join(judges)}")
+
+
+def _require_consensus(
+    label_set: LabelSet, combine: Literal["majority", "unanimous"], min_labels: int
+) -> Consensus:
+    """Combine the annotators' labels and require at least one usable item."""
+    consensus = combine_labels(label_set.matrix, rule=combine, min_labels=min_labels)
+    if np.isnan(consensus.labels).all():
+        if consensus.n_below_min:
+            advice = "lower the minimum number of labels (--min-labels)"
+        elif combine == "unanimous":
+            advice = "use the majority rule instead of unanimous (--combine majority)"
+        else:
+            advice = "the annotators disagree on every labelled item, so check the labels"
+        raise InputError(
+            f"no item has a consensus label ({consensus.n_no_consensus} tied or "
+            f"disagreeing, {consensus.n_below_min} with fewer than {min_labels} labels, "
+            f"{consensus.n_unlabelled} unlabelled); {advice}"
+        )
+    return consensus
 
 
 def validate(
@@ -196,20 +216,8 @@ def validate(
         annotator_text = label_set.annotators[column]
         tie_warnings: list[str] = []
     else:
-        consensus = combine_labels(label_set.matrix, rule=combine, min_labels=min_labels)
+        consensus = _require_consensus(label_set, combine, min_labels)
         human = consensus.labels
-        if np.isnan(human).all():
-            if consensus.n_below_min:
-                advice = "lower the minimum number of labels (--min-labels)"
-            elif combine == "unanimous":
-                advice = "use the majority rule instead of unanimous (--combine majority)"
-            else:
-                advice = "the annotators disagree on every labelled item, so check the labels"
-            raise InputError(
-                f"no item has a consensus label ({consensus.n_no_consensus} tied or "
-                f"disagreeing, {consensus.n_below_min} with fewer than {min_labels} labels, "
-                f"{consensus.n_unlabelled} unlabelled); {advice}"
-            )
         dropped = (consensus.n_votes > 0) & np.isnan(human)
         keep = ~dropped
         human, judge = human[keep], judge[keep]
@@ -636,7 +644,7 @@ def _check_live_arguments(
     max_calls: int | None,
     fail_under_kappa: float | None,
 ) -> None:
-    """Check the arguments ``validate`` would reject, before the judge is called.
+    """Check arguments and label consensus before the judge is called.
 
     A live run spends judge calls first and only then hands the verdicts to
     :func:`validate`, so without this a typo in one of these arguments is found
@@ -657,6 +665,8 @@ def _check_live_arguments(
         isinstance(max_calls, bool) or not isinstance(max_calls, int) or max_calls < 0
     ):
         raise InputError(f"max_calls={max_calls!r} must be a whole number of 0 or more, or None")
+    if annotator is None and len(label_set.annotators) > 1:
+        _require_consensus(label_set, combine, min_labels)
 
 
 def _load_live_labels(
@@ -1296,20 +1306,8 @@ def compare_judges(
         human = label_set.matrix[:, column]
         annotator_text = label_set.annotators[column]
     else:
-        consensus = combine_labels(label_set.matrix, rule=combine, min_labels=min_labels)
+        consensus = _require_consensus(label_set, combine, min_labels)
         human = consensus.labels
-        if np.isnan(human).all():
-            if consensus.n_below_min:
-                advice = "lower the minimum number of labels (--min-labels)"
-            elif combine == "unanimous":
-                advice = "use the majority rule instead of unanimous (--combine majority)"
-            else:
-                advice = "the annotators disagree on every labelled item, so check the labels"
-            raise InputError(
-                f"no item has a consensus label ({consensus.n_no_consensus} tied or "
-                f"disagreeing, {consensus.n_below_min} with fewer than {min_labels} labels, "
-                f"{consensus.n_unlabelled} unlabelled); {advice}"
-            )
         dropped = (consensus.n_votes > 0) & np.isnan(human)
         keep = ~dropped
         human, vec_a, vec_b = human[keep], vec_a[keep], vec_b[keep]
