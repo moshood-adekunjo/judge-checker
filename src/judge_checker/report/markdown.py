@@ -23,7 +23,10 @@ def _text(value: str) -> str:
 
 
 def _number(value: float) -> str:
-    return "undefined" if math.isnan(value) else f"{value:.3f}"
+    if math.isnan(value):
+        return "undefined"
+    formatted = f"{value:.3f}"
+    return "0.000" if formatted == "-0.000" else formatted
 
 
 def _p_value(value: float) -> str:
@@ -33,7 +36,7 @@ def _p_value(value: float) -> str:
 def _interval(est: Estimate) -> str:
     if math.isnan(est.ci_low) or math.isnan(est.ci_high):
         return "undefined"
-    return f"{est.ci_low:.3f} to {est.ci_high:.3f}"
+    return f"{_number(est.ci_low)} to {_number(est.ci_high)}"
 
 
 def _binary_parts(

@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Markdown rendering no longer displays tiny negative numbers between `-0.0005` and `0` as `-0.000` in `_number()` and `_interval()`, showing `0.000` instead (#121).
+
 ## [0.8.0] - 2027-01-02
 
 ### Added

@@ -85,3 +85,18 @@ def test_methods_section_lists_every_statistic(tmp_path: Path) -> None:
         card.agreement.false_fail_rate,
     ):
         assert est.method.replace("|", "\\|") in methods
+
+
+def test_tiny_negative_numbers_format_without_negative_zero() -> None:
+    from judge_checker.models import Estimate
+    from judge_checker.report.markdown import _interval, _number
+
+    assert _number(-0.0004) == "0.000"
+    assert _number(-0.0) == "0.000"
+    assert _number(-0.001) == "-0.001"
+
+    both_tiny = Estimate(value=-0.0004, ci_low=-0.0004, ci_high=-0.0001, level=0.95, n=10, method="test")
+    assert _interval(both_tiny) == "0.000 to 0.000"
+
+    real_negative = Estimate(value=-0.001, ci_low=-0.001, ci_high=-0.0002, level=0.95, n=10, method="test")
+    assert _interval(real_negative) == "-0.001 to 0.000"
