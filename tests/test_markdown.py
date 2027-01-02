@@ -2,7 +2,8 @@ import re
 from pathlib import Path
 
 from judge_checker import validate
-from judge_checker.report.markdown import render_markdown
+from judge_checker.models import Estimate
+from judge_checker.report.markdown import _interval, _number, render_markdown
 
 
 def write_files(tmp_path: Path, tp: int, fn: int, fp: int, tn: int) -> tuple[Path, Path]:
@@ -85,3 +86,11 @@ def test_methods_section_lists_every_statistic(tmp_path: Path) -> None:
         card.agreement.false_fail_rate,
     ):
         assert est.method.replace("|", "\\|") in methods
+
+
+def test_negative_zero_in_markdown() -> None:
+    est = Estimate(value=-0.0003, ci_low=-0.0004, ci_high=-0.0001, method="test", n=10)
+    assert _number(est.value) == "0.000"
+    assert _interval(est) == "0.000 to 0.000"
+    assert _number(-0.001) == "-0.001"
+    assert est.model_dump(mode="json")["value"] == -0.0003
