@@ -543,6 +543,20 @@ def _wilson(successes: int, n: int, method: str, level: float) -> Estimate:
     )
 
 
+def _require_calibration_classes(m1: int, m0: int) -> None:
+    """Require both human-labelled classes to measure calibration errors."""
+    if m1 == 0:
+        raise InputError(
+            "the calibration set has no human-pass items, so sensitivity cannot be measured; "
+            "label more human-pass items"
+        )
+    if m0 == 0:
+        raise InputError(
+            "the calibration set has no human-fail items, so specificity cannot be measured; "
+            "label more human-fail items"
+        )
+
+
 def corrected_pass_rate(
     tp: int,
     fn: int,
@@ -588,16 +602,7 @@ def corrected_pass_rate(
         raise InputError(f"bootstrap={bootstrap!r} must be 0 (analytic interval) or more")
     _check_level(level)
     m1, m0 = tp + fn, fp + tn
-    if m1 == 0:
-        raise InputError(
-            "the calibration set has no human-pass items, so sensitivity cannot be measured; "
-            "label more human-pass items"
-        )
-    if m0 == 0:
-        raise InputError(
-            "the calibration set has no human-fail items, so specificity cannot be measured; "
-            "label more human-fail items"
-        )
+    _require_calibration_classes(m1, m0)
     same_set = test_pass is None or n_test is None
     if test_pass is None or n_test is None:
         test_pass, n_test = tp + fp, m0 + m1

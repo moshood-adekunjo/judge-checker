@@ -58,7 +58,11 @@ from judge_checker.stats.compare import (
     compare_categorical,
 )
 from judge_checker.stats.consistency import Consistency, consistency
-from judge_checker.stats.correction import CorrectedPassRate, corrected_pass_rate
+from judge_checker.stats.correction import (
+    CorrectedPassRate,
+    _require_calibration_classes,
+    corrected_pass_rate,
+)
 from judge_checker.stats.humans import Consensus, combine_labels, human_agreement
 
 _GATE_TOLERANCE = 1e-9
@@ -643,8 +647,8 @@ def _check_live_arguments(
     seed: int,
     max_calls: int | None,
     fail_under_kappa: float | None,
-) -> None:
-    """Check arguments and label consensus before the judge is called.
+) -> NDArray[np.float64]:
+    """Check arguments and return usable human labels before the judge is called.
 
     A live run spends judge calls first and only then hands the verdicts to
     :func:`validate`, so without this a typo in one of these arguments is found
@@ -666,7 +670,12 @@ def _check_live_arguments(
     ):
         raise InputError(f"max_calls={max_calls!r} must be a whole number of 0 or more, or None")
     if annotator is None and len(label_set.annotators) > 1:
-        _require_consensus(label_set, combine, min_labels)
+        return _require_consensus(label_set, combine, min_labels).labels
+    column = 0 if annotator is None else label_set.annotators.index(annotator)
+    human = label_set.matrix[:, column]
+    if np.isnan(human).all():
+        raise InputError("all human labels are missing; there is nothing to compare the judge with")
+    return human
 
 
 def _load_live_labels(
@@ -846,7 +855,7 @@ def estimate(
         target_half_width=target_half_width,
     )
     label_set = _load_live_labels(labels, scale)
-    _check_live_arguments(
+    human = _check_live_arguments(
         labels,
         label_set,
         annotator=annotator,
@@ -861,6 +870,8 @@ def estimate(
     if test is not None and not 0.0 <= min_youden < 1.0:
         raise InputError(f"min_youden={min_youden!r} must be at least 0 and below 1")
     test_items = load_items(test) if test is not None else None
+    if test_items is not None:
+        _require_calibration_classes(int(np.sum(human == 1)), int(np.sum(human == 0)))
     card, _, _ = _live_run(
         labels,
         label_set,
