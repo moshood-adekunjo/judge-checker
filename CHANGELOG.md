@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-02
+
 ### Added
 
 - Paired statistical comparison of two judges evaluated on the same human-labelled items
@@ -34,13 +36,15 @@ All notable changes to this project are documented here. The format follows
   Before, `labels="cat"` silently became the three labels `'c'`, `'a'` and `'t'`, and
   `levels=(5, 1)`, `seed="x"`, `max_tokens=64.5`, `num_retries=-1` and `temperature=inf` were
   accepted and only failed, or misbehaved, on the first call. Each is now refused at
-  construction with an error naming the setting. Contributed by @ryoaonetsuki.
+  construction with an error naming the setting. An infinite `temperature` or `timeout` is now
+  refused in a YAML file too. Contributed by @ryoaonetsuki.
 
 ### Changed
 
 - The repository is now `moshood-adekunjo/judge-checker`, because the owner's GitHub username changed.
-  If your workflow uses `Ade-Adeleke/judge-checker@v0.7.1`, change it to
-  `moshood-adekunjo/judge-checker@v0.7.1`. The PyPI package name is unchanged.
+  If your workflow uses `Ade-Adeleke/judge-checker`, change it to `moshood-adekunjo/judge-checker`.
+  The PyPI package name is unchanged.
+- `CITATION.cff` lists Junhao Chen (@yisuanwang) as an author, for the comparison of two judges.
 
 ## [0.7.1] - 2027-01-01
 
