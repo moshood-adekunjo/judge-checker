@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `align_verdicts()` now raises `InputError` when given more than one `sample_index=0` verdict
+  for the same item id (including verdicts from different judges). Before, the last verdict
+  silently overwrote the earlier one. Contributed by @marcusvinicius-io.
+
 ## [0.8.0] - 2027-01-02
 
 ### Added
