@@ -514,8 +514,9 @@ reply is asked again once, so up to two calls per verdict).
   nominal (the longer one when it contains another, as in "partially correct" and "correct";
   a hyphen or extra space in the reply still matches, as in "partially-correct"),
   a capital A or B, or tie/draw, for pairwise. A verdict line that names both verdicts,
-  negates one ("this is not a pass", "I can't give this a 5", "A is not better") or gives a range as the score ("Overall: 3-4") is not
-  guessed: the judge is asked once more, then the run stops with an error naming the item.
+  negates one ("this is not a pass", "I can't give this a 5", "A is not better") or gives a range
+  as the score ("Overall: 3-4") is not guessed: the judge is asked once more, then the run stops
+  with an error naming the item.
   A reply cut off at `max_tokens` is treated the same way, even if it already names a verdict.
   `parse: 'VERDICT:\s*(\w+)'` reads the verdict from a capture group instead. Other keys:
   `kind`, `max_tokens` (64), `timeout` (60), `num_retries` (2). The run's `--scale` follows the

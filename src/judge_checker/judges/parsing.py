@@ -24,10 +24,11 @@ _NEGATION_WINDOW = 3  # a negator this many words before a verdict makes it ambi
 _VERB_NEGATOR = re.compile(r"\b(?:not(?!\s+(?:only|just|merely)\b)|never|cannot|hardly)\b", re.I)
 # Where such a negator stops counting: "The answer is not perfect, but it is a pass".
 _CLAUSE_END = re.compile(
-    r"[,;:()\[\]{}\u2014]|[.!?](?=\s|$)|\s[-\u2013]+\s"
+    r"[,;:()\[\]{}\u2014\u2192]|[.!?](?=\s|$)|\s[-\u2013]+\s|[-=]>"
     r"|(?<!not )\b(?:so|yet)\b|\b(?:and|but|because|since|therefore|thus|hence|though)\b",
     re.I,
 )
+_NO_SCORE = re.compile(r"\bno\s+[\"'*_`]*$", re.I)  # "This is no 5", not "No errors, 5"
 # A negator after the verdict: "A is not better", "correct would hardly be the right label".
 _NEGATED_AFTER = re.compile(
     r"^[\"'*_`\u2019\u201d]*\s+(?:cannot\b|(?:is|was)\s+no\b"
@@ -216,7 +217,8 @@ def _ordinal(text: str, levels: tuple[int, int] | None) -> int:
             raise ReplyError(
                 f"the score {value} is out of range {levels[0]} to {levels[1]}: {_quote(text)}"
             )
-        if _negated_in_clause(cleaned, *found[0].span()):
+        start, end = found[0].span()
+        if _NO_SCORE.search(cleaned[:start]) or _negated_in_clause(cleaned, start, end):
             raise ReplyError(f"the score is negated, so it is unclear: {_quote(text)}")
         return value
     raise ReplyError(f"no score in the reply: {_quote(text)}")
