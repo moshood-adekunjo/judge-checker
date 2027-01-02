@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Markdown estimates and interval bounds that round to zero now display `0.000` instead of
+  `-0.000`. Contributed by @GudavalliAchyuth.
+
 ## [0.8.0] - 2027-01-02
 
 ### Added
