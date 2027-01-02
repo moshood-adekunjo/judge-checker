@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from judge_checker.judges.parsing import ReplyError, parse_reply
@@ -381,3 +383,61 @@ def test_ordinal_range_below_zero_in_other_words_is_an_error(line: str) -> None:
 @pytest.mark.parametrize("text", ["Overall: -1", "<score>-1</score>", "-1\nOverall: -1 to 1"])
 def test_ordinal_minus_sign_in_other_words_is_read(text: str) -> None:
     assert parse_reply(text, kind="ordinal", levels=(-1, 1)) == -1
+
+
+_LABELS = {"labels": ["correct", "incorrect"]}
+_LEVELS = {"levels": (1, 5)}
+
+
+@pytest.mark.parametrize(
+    ("text", "kind", "options"),
+    [
+        ("I wouldn't call this a pass", "binary", {}),
+        ("I don't think this is a pass", "binary", {}),
+        ("I am not so sure that this is a pass", "binary", {}),
+        ("It would hardly be fair to call this a pass", "binary", {}),
+        ("PASS isn't warranted", "binary", {}),
+        ("This is not a 4", "ordinal", _LEVELS),
+        ("I can't give this a 5", "ordinal", _LEVELS),
+        ("I would not say that this should be a 4/5", "ordinal", _LEVELS),
+        ("A 5 would not be fair", "ordinal", _LEVELS),
+        ("This is not a -1", "ordinal", {"levels": (-1, 1)}),
+        ("A is not better", "pairwise", {}),
+        ("B can\u2019t be called better", "pairwise", {}),
+        ("A doesn't win", "pairwise", {}),
+        ("I don't think this is correct", "nominal", _LABELS),
+        ("correct is not the right label", "nominal", _LABELS),
+    ],
+)
+def test_a_negated_verdict_is_an_error_wherever_the_negator_is(
+    text: str, kind: str, options: dict[str, Any]
+) -> None:
+    with pytest.raises(ReplyError, match="negated"):
+        parse_reply(text, kind=kind, **options)
+
+
+@pytest.mark.parametrize(
+    ("text", "kind", "options", "expected"),
+    [
+        ("There is no doubt that this is a pass", "binary", {}, 1),
+        ("The answer is not perfect, but it is a pass", "binary", {}, 1),
+        ("It does not cite a source but it is a pass", "binary", {}, 1),
+        ("PASS, it does not invent facts", "binary", {}, 1),
+        ("PASS: cannot find an error", "binary", {}, 1),
+        ("Not perfect, 4", "ordinal", _LEVELS, 4),
+        ("No errors found: 5/5", "ordinal", _LEVELS, 5),
+        ("Score: 4 - not perfect", "ordinal", _LEVELS, 4),
+        ("Score: 4, because it does not cite sources", "ordinal", _LEVELS, 4),
+        ("It doesn't cite sources. Score: 2", "ordinal", _LEVELS, 2),
+        ("It does not answer the question and deserves a 1", "ordinal", _LEVELS, 1),
+        ("A is better, it does not ramble", "pairwise", {}, "A"),
+        ("A is not only shorter but also clearer", "pairwise", {}, "A"),
+        ("A does not ramble, so it wins", "pairwise", {}, "A"),
+        ("correct - the source does not say otherwise", "nominal", _LABELS, "correct"),
+        ("It does not contradict the source, so it is correct", "nominal", _LABELS, "correct"),
+    ],
+)
+def test_a_clear_reply_that_holds_a_negator_is_read(
+    text: str, kind: str, options: dict[str, Any], expected: int | str
+) -> None:
+    assert parse_reply(text, kind=kind, **options) == expected

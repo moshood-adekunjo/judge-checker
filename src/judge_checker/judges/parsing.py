@@ -19,6 +19,23 @@ _BARE_BINARY = {"pass": 1, "yes": 1, "true": 1, "1": 1, "fail": 0, "no": 0, "fal
 _TIE_WORDS = {"tie", "tied", "draw"}
 _NEGATORS = {"not", "no", "never", "cannot", "without", "hardly"}
 _NEGATION_WINDOW = 3  # a negator this many words before a verdict makes it ambiguous
+# Further back, only a negator of a verb counts ("I don't think this is a pass"). "No" and
+# "without" negate the word after them: "There is no doubt that this is a pass".
+_VERB_NEGATOR = re.compile(r"\b(?:not(?!\s+(?:only|just|merely)\b)|never|cannot|hardly)\b", re.I)
+# Where such a negator stops counting: "The answer is not perfect, but it is a pass".
+_CLAUSE_END = re.compile(
+    r"[,;:()\[\]{}\u2014]|[.!?](?=\s|$)|\s[-\u2013]+\s"
+    r"|(?<!not )\b(?:so|yet)\b|\b(?:and|but|because|since|therefore|thus|hence|though)\b",
+    re.I,
+)
+# A negator after the verdict: "A is not better", "correct would hardly be the right label".
+_NEGATED_AFTER = re.compile(
+    r"^[\"'*_`\u2019\u201d]*\s+(?:cannot\b|(?:is|was)\s+no\b"
+    r"|(?:is|are|was|were|would|should|could|ca|can|wo|will|may|might|must)\s+(?:\w+ly\s+)?"
+    r"(?:not(?!\s+(?:only|just|merely)\b)|never|hardly)\b"
+    r"|(?:does|do|did)\s+not\s+(?:win|fit|apply|hold|deserve)\b)",
+    re.I,
+)
 # One full stop, "!" or "?" before a capitalised word; not an ellipsis or an initial ("e.g.").
 _SENTENCE_END = r"(?<![.!?])(?<!\b[A-Za-z])[.!?](?=[\"')\]*_]*\s+[\"'(\[*_]*[A-Z])"
 _TOKEN = re.compile(rf"[A-Za-z]+|\d+(?:\.\d+)?|{_SENTENCE_END}")
@@ -98,12 +115,17 @@ def _lines(text: str) -> list[str]:
     return lines
 
 
-def _tokens(line: str) -> list[str]:
-    """Return the words, numbers and sentence ends in ``line``, with "n't" read as "not".
+def _spell_out(text: str) -> str:
+    """Return ``text`` with "n't" read as "not".
 
     Models often write the apostrophe as U+2019, the curly one.
     """
-    return _TOKEN.findall(re.sub(r"n['\u2019]t\b", " not", line, flags=re.IGNORECASE))
+    return re.sub(r"n['\u2019]t\b", " not", text, flags=re.IGNORECASE)
+
+
+def _tokens(line: str) -> list[str]:
+    """Return the words, numbers and sentence ends in ``line``, with "n't" read as "not"."""
+    return _TOKEN.findall(_spell_out(line))
 
 
 def _bare(line: str) -> str | None:
@@ -113,29 +135,44 @@ def _bare(line: str) -> str | None:
     return match.group(1) if match else None
 
 
-def _negated(tokens: list[str], index: int) -> bool:
+def _negated_in_clause(line: str, start: int, end: int) -> bool:
+    """Say whether the clause of the verdict ``line[start:end]`` negates it, before or after."""
+    clause = _CLAUSE_END.split(_spell_out(line[:start]))[-1]
+    after = _spell_out(line[end:])
+    return bool(_VERB_NEGATOR.search(clause) or _NEGATED_AFTER.match(after))
+
+
+def _negated(line: str, start: int, end: int) -> bool:
+    """Say whether the verdict ``line[start:end]`` is negated.
+
+    A negator up to three words before it counts even in another clause ("No issues found,
+    PASS"), because "No" may itself be the answer.
+    """
+    tokens = _tokens(line[:end])
+    index = len(tokens) - len(_tokens(line[start:end]))
     for n in range(index - 1, max(0, index - _NEGATION_WINDOW) - 1, -1):
         if tokens[n] in ".!?":
             # An earlier sentence does not negate the verdict, unless it ends in the negator
             # ("No. PASS"), which may itself be the answer.
-            return n > 0 and tokens[n - 1].lower() in _NEGATORS
+            if n > 0 and tokens[n - 1].lower() in _NEGATORS:
+                return True
+            break
         if tokens[n].lower() in _NEGATORS:
             return True
-    return False
+    return _negated_in_clause(line, start, end)
 
 
 def _binary(text: str) -> int:
     for line in reversed(_lines(text)):
-        tokens = _tokens(line)
         found = [
-            (n, 1 if t.lower() in _PASS_WORDS else 0)
-            for n, t in enumerate(tokens)
-            if t.lower() in _PASS_WORDS | _FAIL_WORDS
+            (word, 1 if word.group().lower() in _PASS_WORDS else 0)
+            for word in _TOKEN.finditer(line)
+            if word.group().lower() in _PASS_WORDS | _FAIL_WORDS
         ]
         if found:
             if len({label for _, label in found}) > 1:
                 raise ReplyError(f"the verdict line names both pass and fail: {_quote(text)}")
-            if any(_negated(tokens, n) for n, _ in found):
+            if any(_negated(line, *word.span()) for word, _ in found):
                 raise ReplyError(f"the verdict is negated, so it is unclear: {_quote(text)}")
             return found[-1][1]
         bare = _bare(line)
@@ -164,7 +201,8 @@ def _ordinal(text: str, levels: tuple[int, int] | None) -> int:
         shown = _SPLIT_UNIT.sub(_SPLIT, cleaned)
         if _SPLIT_SCORE.search(shown) or _bare(shown) == _SPLIT:
             raise ReplyError(f"the score is a range, not one number: {_quote(text)}")
-        numbers = [number.replace("\u2212", "-") for number in _NUMBER.findall(cleaned)]
+        found = list(_NUMBER.finditer(cleaned))
+        numbers = [number.group().replace("\u2212", "-") for number in found]
         if not numbers:
             continue
         if len(numbers) > 1:
@@ -178,6 +216,8 @@ def _ordinal(text: str, levels: tuple[int, int] | None) -> int:
             raise ReplyError(
                 f"the score {value} is out of range {levels[0]} to {levels[1]}: {_quote(text)}"
             )
+        if _negated_in_clause(cleaned, *found[0].span()):
+            raise ReplyError(f"the score is negated, so it is unclear: {_quote(text)}")
         return value
     raise ReplyError(f"no score in the reply: {_quote(text)}")
 
@@ -256,10 +296,8 @@ def _nominal(text: str, labels: Sequence[str] | None) -> str:
             raise ReplyError(
                 f"the verdict line names several labels ({', '.join(names)}): {_quote(text)}"
             )
-        for _, match in hits:
-            tokens = _tokens(line[: match.end()])
-            if _negated(tokens, len(tokens) - len(_tokens(match.group()))):
-                raise ReplyError(f"the label is negated, so it is unclear: {_quote(text)}")
+        if any(_negated(line, *match.span()) for _, match in hits):
+            raise ReplyError(f"the label is negated, so it is unclear: {_quote(text)}")
         return names[0]
     raise ReplyError(f"none of the labels ({', '.join(labels)}) is in the reply: {_quote(text)}")
 
@@ -269,17 +307,16 @@ def _pairwise(text: str) -> str:
         bare = _bare(line)
         if bare in ("a", "b", "tie"):
             return {"a": "A", "b": "B", "tie": "tie"}[bare]
-        tokens = _tokens(line)
         found = [
-            (n, t if t in ("A", "B") else "tie")
-            for n, t in enumerate(tokens)
-            if t in ("A", "B") or t.lower() in _TIE_WORDS
+            (word, word.group() if word.group() in ("A", "B") else "tie")
+            for word in _TOKEN.finditer(line)
+            if word.group() in ("A", "B") or word.group().lower() in _TIE_WORDS
         ]
         if not found:
             continue
         if len({label for _, label in found}) > 1:
             raise ReplyError(f"the verdict line names several of A, B and tie: {_quote(text)}")
-        if any(_negated(tokens, n) for n, _ in found):
+        if any(_negated(line, *word.span()) for word, _ in found):
             raise ReplyError(f"the verdict is negated, so it is unclear: {_quote(text)}")
         return found[-1][1]
     raise ReplyError(f"no verdict (A, B or tie) in the reply: {_quote(text)}")
@@ -306,8 +343,9 @@ def parse_reply(
     hyphen ("non-compliant" when the label is "compliant") raises ``ReplyError``. A verdict
     line that names more than one verdict, or has a negator ("not", "no", "never", "cannot",
     "without", "hardly") up to three words before the verdict in the same sentence, is an
-    error. With ``pattern``, the first capture group of a case-insensitive search of the
-    whole reply is read by the same rules.
+    error. So is a verdict or score negated from further back in its clause ("I don't think
+    this is a pass") or right after it ("A is not better"). With ``pattern``, the first
+    capture group of a case-insensitive search of the whole reply is read by the same rules.
 
     Raises
     ------
