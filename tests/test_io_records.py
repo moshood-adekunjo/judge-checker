@@ -142,3 +142,28 @@ def test_jsonl_lone_surrogate_is_an_input_error(tmp_path: Path) -> None:
     p.write_text('{"id": "a", "note": "\\ud800"}\n', encoding="utf-8")
     with pytest.raises(InputError, match=r"a\.jsonl line 1: .*(text|character)"):
         read_records(p)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '{"id": "a", "human_label": "pass", "human_label": "fail"}',
+        '{"id": "a", "metadata": {"group": "x", "group": "y"}}',
+    ],
+)
+def test_jsonl_duplicate_key_is_an_input_error(tmp_path: Path, line: str) -> None:
+    # json.loads keeps the last value, so a repeated label was silently the
+    # second one; CSV headers and YAML judge files already refuse duplicates.
+    p = tmp_path / "labels.jsonl"
+    p.write_text('{"id": "b", "human_label": "pass"}\n' + line + "\n", encoding="utf-8")
+    with pytest.raises(InputError, match=r"labels\.jsonl line 2: duplicate key"):
+        read_records(p)
+
+
+def test_jsonl_oversized_number_is_not_called_a_duplicate_key(tmp_path: Path) -> None:
+    # Python refuses to read whole numbers this long with a plain ValueError.
+    p = tmp_path / "labels.jsonl"
+    p.write_text('{"id": "a", "n": ' + "9" * 5000 + "}\n", encoding="utf-8")
+    with pytest.raises(InputError, match=r"labels\.jsonl line 1: invalid JSON") as caught:
+        read_records(p)
+    assert "duplicate key" not in str(caught.value)
